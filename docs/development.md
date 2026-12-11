@@ -7,6 +7,7 @@ There is no buildx or ARM emulation requirement: the Go binary is cross-compiled
 | Command | What it does |
 |---|---|
 | `make test` | `go vet` + `go test` in the `go` service |
+| `make test-race` | `go test -race` in the `go` service with CGO on (needs the C toolchain of the `golang` image); CI runs it on every PR |
 | `make build-arm64` | Astro build (pnpm) in a Node container, then the ARM64 binary in `dist/` |
 | `make dev` | Builds the UI and runs Milo (`:8080`) with mocked hardware, plus the simulator (`:8090`) |
 | `make web-dev` | Astro dev server (`:4321`) proxying `/api` to the `dev` service; its proxy rewrites the request `Origin` so the server's CSRF check accepts it |
