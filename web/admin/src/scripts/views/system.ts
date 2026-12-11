@@ -12,6 +12,7 @@ interface System {
   announce_sender: boolean;
   long_press_ms: number;
   double_press_ms: number;
+  buttons_enabled: boolean;
   audio: { capture_device: string; playback_device: string; mixer_card: string; mixer_control: string };
 }
 interface Language {
@@ -47,6 +48,7 @@ export async function render(root: HTMLElement): Promise<void> {
     name: h("input", { type: "text", value: s.device_name, maxLength: 40, required: true, ariaLabel: t("system.deviceName") }),
     retention: h("input", { type: "number", value: String(s.message_retention_days), min: "0", max: "365", ariaLabel: t("system.retentionDays") }),
     announce: checkbox(s.announce_sender),
+    buttons: checkbox(s.buttons_enabled),
     long: h("input", { type: "number", value: String(s.long_press_ms), min: "300", max: "3000", ariaLabel: t("system.longPress") }),
     dbl: h("input", { type: "number", value: String(s.double_press_ms), min: "150", max: "1000", ariaLabel: t("system.doublePress") }),
     cap: h("input", { type: "text", value: s.audio.capture_device, ariaLabel: t("system.captureDevice") }),
@@ -58,7 +60,7 @@ export async function render(root: HTMLElement): Promise<void> {
     ev.preventDefault();
     await guard(() => api("PUT", "/api/system", {
       device_name: f.name.value.trim(), timezone: s.timezone, message_retention_days: Number(f.retention.value),
-      announce_sender: f.announce.checked, long_press_ms: Number(f.long.value), double_press_ms: Number(f.dbl.value),
+      announce_sender: f.announce.checked, long_press_ms: Number(f.long.value), double_press_ms: Number(f.dbl.value), buttons_enabled: f.buttons.checked,
       audio: { capture_device: f.cap.value.trim(), playback_device: f.play.value.trim(), mixer_card: f.card.value.trim(), mixer_control: f.ctl.value.trim() },
     }), "system.saved");
   },
@@ -67,6 +69,7 @@ export async function render(root: HTMLElement): Promise<void> {
     h("h2", {}, t("system.messages")),
     fields(field(t("system.retentionLabel"), f.retention), toggle(t("system.announceSender"), f.announce)),
     h("h2", {}, t("system.buttons")),
+    fields(toggle(t("system.buttonsEnabled"), f.buttons)),
     fields(field(t("system.longLabel"), f.long), field(t("system.doubleLabel"), f.dbl)),
     h("h2", {}, t("system.audioDevices")),
     note(t("system.audioHelp")),

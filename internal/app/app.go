@@ -181,10 +181,18 @@ func (a *App) IntSetting(ctx context.Context, key string, def int) int {
 	return n
 }
 
+// SettingButtonsEnabled turns the physical buttons on ("1", the default) or off ("0").
+// Off suits hardware with no Raspberry Pi buttons: no GPIO chip is opened.
+const SettingButtonsEnabled = "buttons.enabled"
+
 func (a *App) initHardware(ctx context.Context) error {
+	buttonsOn := a.Setting(ctx, SettingButtonsEnabled, "1") != "0"
 	if a.Cfg.Hardware == "mock" {
 		a.MockGPIO, a.MockAudio = gpio.NewMock(), audio.NewMock()
-		a.GPIO, a.Audio = a.MockGPIO, a.MockAudio
+		a.Audio = a.MockAudio
+		if buttonsOn {
+			a.GPIO = a.MockGPIO
+		}
 	} else {
 		cfg := audio.ALSAConfig{
 			CaptureDevice:  a.Setting(ctx, "audio.capture_device", audio.DefaultALSAConfig.CaptureDevice),
@@ -197,11 +205,13 @@ func (a *App) initHardware(ctx context.Context) error {
 			return fmt.Errorf("audio settings: %w", err)
 		}
 		a.Audio = alsa
-		g, err := gpio.OpenChip(a.Setting(ctx, "gpio.chip", "gpiochip0"))
-		if err != nil {
-			a.hardwareError("buttons unavailable: %v", err)
-		} else {
-			a.GPIO = g
+		if buttonsOn {
+			g, err := gpio.OpenChip(a.Setting(ctx, "gpio.chip", "gpiochip0"))
+			if err != nil {
+				a.hardwareError("buttons unavailable: %v", err)
+			} else {
+				a.GPIO = g
+			}
 		}
 	}
 
