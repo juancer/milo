@@ -5,7 +5,7 @@ Untested on real hardware. Milo does not need Python; this file only exists for 
 want a neural detector. Install it yourself:
 
     python3 -m venv /opt/milo/wake-venv
-    /opt/milo/wake-venv/bin/pip install openwakeword
+    /opt/milo/wake-venv/bin/pip install openwakeword==0.6.0
     sudo install -m 0755 -o root -g root openwakeword-helper.py /opt/milo/wake-helper
     # edit the first line of the installed copy to /opt/milo/wake-venv/bin/python
 

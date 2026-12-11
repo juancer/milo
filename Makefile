@@ -29,10 +29,10 @@ test: vet
 	$(GO) go test -count=1 $(PKGS)
 
 web-deps:
-	$(NODE) corepack pnpm install --frozen-lockfile
+	$(NODE) pnpm install --frozen-lockfile
 
 web-build: web-deps
-	$(NODE) corepack pnpm run build
+	$(NODE) pnpm run build
 
 build-arm64: web-build
 	mkdir -p dist

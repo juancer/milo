@@ -1,25 +1,25 @@
 module github.com/juancer/milo
 
-go 1.26.0
+go 1.27.5
 
 require (
-	github.com/arran4/golang-ical v0.3.6
+	github.com/arran4/golang-ical v0.4.0
 	github.com/hajimehoshi/go-mp3 v0.3.4
 	github.com/teambition/rrule-go v1.8.2
-	github.com/warthog618/go-gpiocdev v0.9.1
-	golang.org/x/crypto v0.57.0
-	golang.org/x/term v0.46.0
-	modernc.org/sqlite v1.60.1
+	github.com/warthog618/go-gpiocdev v0.10.0
+	golang.org/x/crypto v0.61.0
+	golang.org/x/sys v0.51.0
+	golang.org/x/term v0.49.0
+	modernc.org/sqlite v1.64.0
 )
 
 require (
 	github.com/dustin/go-humanize v1.1.0 // indirect
 	github.com/google/uuid v1.6.0 // indirect
 	github.com/mattn/go-isatty v0.0.24 // indirect
-	github.com/ncruces/go-strftime v1.1.0 // indirect
+	github.com/ncruces/go-strftime v1.2.1 // indirect
 	github.com/remyoudompheng/bigfft v0.0.0-20230129092748-24d4a6f8daec // indirect
-	golang.org/x/sys v0.48.0
-	modernc.org/libc v1.77.1 // indirect
+	modernc.org/libc v1.83.1 // indirect
 	modernc.org/mathutil v1.7.1 // indirect
-	modernc.org/memory v1.12.1 // indirect
+	modernc.org/memory v1.13.2 // indirect
 )

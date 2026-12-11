@@ -19,7 +19,7 @@ import (
 // go-librespot is GPL-3.0 and Milo is Apache-2.0, so it is never linked or embedded: install
 // downloads the pinned upstream release, checks its SHA-256 and drops the program next to Milo.
 const (
-	librespotVersion = "v0.10.5"
+	librespotVersion = "v0.10.8"
 	librespotBase    = "https://github.com/devgianlu/go-librespot/releases/download/" + librespotVersion + "/"
 	librespotPath    = "/usr/local/bin/go-librespot"
 )
@@ -28,9 +28,9 @@ type librespotAsset struct{ name, sha256 string }
 
 // librespotAssets maps GOARCH to the release archive. 32-bit Raspberry Pi OS uses the armv6 build.
 var librespotAssets = map[string]librespotAsset{
-	"arm64": {"go-librespot_linux_arm64.tar.gz", "35274c1d3576090096d3459ecf76ee9c025258d19dc76f0bf724f95c525467e1"},
-	"arm":   {"go-librespot_linux_armv6.tar.gz", "963e6143839e1a3ef2b551ec2275bf0bdba8555f7b93bd1efedaf71e52b0685d"},
-	"amd64": {"go-librespot_linux_x86_64.tar.gz", "f08647217d1dced339375680d731bb5fc2410a9d693f2e1235303511c35a051c"},
+	"arm64": {"go-librespot_linux_arm64.tar.gz", "eb479598e2fc42654c10541621bb4762d20f3af751d9fe528836b63faa0a6444"},
+	"arm":   {"go-librespot_linux_armv6.tar.gz", "ad373b8a3d20692c423ba9270af7584c4d643ba15efe357a8367210bdba2e455"},
+	"amd64": {"go-librespot_linux_x86_64.tar.gz", "e6998d8b8f37d759f649677f67559988e6a1bef858b7ed16a1efb9cb2e6c817e"},
 }
 
 // maxLibrespotBinary caps the unpacked program; the real one is about 15 MB.

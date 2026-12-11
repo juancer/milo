@@ -1,10 +1,10 @@
 # Architecture
 
 STACK DEVIATION: backend is Go (not FastAPI), database is SQLite via modernc.org/sqlite with plain SQL migrations (not PostgreSQL/SQLAlchemy/Alembic), no Expo mobile app. Deliberate: single static binary on a Raspberry Pi. Do not migrate without asking the owner.
-- Frontend is Astro (compliant), pnpm (compliant, via corepack inside Docker). No uv/Python in the app (only `scripts/wakeword` helper; UNKNOWN: its language/deps not inspected).
+- Frontend is Astro (compliant), pnpm (compliant, installed from its checksum-verified release binary in `deploy/Dockerfile.node`). No uv/Python in the app (only `scripts/wakeword` helper; UNKNOWN: its language/deps not inspected).
 
 ## Stack
-- Go 1.26 (`go.mod`), pure Go, no CGO. Deps: modernc.org/sqlite, go-gpiocdev, golang.org/x/crypto, go-mp3, golang-ical, rrule-go.
+- Go 1.27 (`go.mod`), pure Go, no CGO. Deps: modernc.org/sqlite, go-gpiocdev, golang.org/x/crypto, go-mp3, golang-ical, rrule-go.
 - Admin UI: `web/admin`, Astro ^7 + TypeScript ^7, built to static files and embedded with `go:embed` into the binary. pnpm 12.x (`packageManager` field).
 - Audio via `arecord`/`aplay`/opus tools with fixed arguments; Wi-Fi via `nmcli`; Spotify Connect via supervised external receiver.
 - Targets: linux/arm64 and linux/armv7 (`dist/milo-linux-*`), systemd unit in `systemd/milo.service`.

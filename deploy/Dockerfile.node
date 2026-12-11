@@ -1,0 +1,23 @@
+# Node toolchain for the Astro admin panel. Node 25+ no longer ships Corepack, so pnpm is
+# installed here from its pinned release binary. Keep PNPM_VERSION equal to "packageManager"
+# in web/admin/package.json. Docker is a development dependency only.
+FROM node:26-slim@sha256:d1bc497dd8ceb2b022365a924f667bca16d1cfe64079911ede70f426a8346818
+
+ARG PNPM_VERSION=12.29.0
+ARG PNPM_SHA256_AMD64=a53b536f534d100d1b1d7e7409495910bd52b2014a73156ae1dd463db8b61eaf
+ARG PNPM_SHA256_ARM64=62da1af9a1f23233c9871b5501cfc5ba380d985f9e584018871314d7359780e2
+
+RUN set -eu; \
+    dpkgarch="$(dpkg --print-architecture)"; \
+    case "$dpkgarch" in \
+      amd64) arch=x64; sum="$PNPM_SHA256_AMD64" ;; \
+      arm64) arch=arm64; sum="$PNPM_SHA256_ARM64" ;; \
+      *) echo "unsupported architecture: $dpkgarch" >&2; exit 1 ;; \
+    esac; \
+    node -e 'fetch(process.argv[1]).then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then((b) => require("fs").writeFileSync("/tmp/pnpm.tar.gz", Buffer.from(b)))' \
+      "https://github.com/pnpm/pnpm/releases/download/v${PNPM_VERSION}/pnpm-linux-${arch}.tar.gz"; \
+    echo "$sum  /tmp/pnpm.tar.gz" | sha256sum -c -; \
+    mkdir /opt/pnpm; \
+    tar -xzf /tmp/pnpm.tar.gz -C /opt/pnpm; \
+    ln -s /opt/pnpm/pnpm /usr/local/bin/pnpm; \
+    rm /tmp/pnpm.tar.gz
