@@ -11,6 +11,7 @@ import (
 	"path/filepath"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"syscall"
 	"testing"
 	"time"
@@ -165,7 +166,7 @@ func newSpotifyRig(t *testing.T, exitNow bool) *spotifyRig {
 	t.Cleanup(func() { spotifyBackoff = 2 * time.Second })
 	sr.sp = &Spotify{Common: r.common, Audio: sr.mock, DataDir: dir, APIBase: sr.fake.srv.URL,
 		PollEvery: 10 * time.Millisecond, QuietFor: 30 * time.Millisecond,
-		OnPlay: func() { sr.plays++ }}
+		OnPlay: func() { atomic.AddInt32(&sr.plays, 1) }}
 	sr.sp.RegisterActions(r.eng)
 	return sr
 }
@@ -282,7 +283,7 @@ func TestSpotifyPlaysThePipeAndStopsLocalMusic(t *testing.T) {
 	if got := playedMusic(sr.mock); got[0] != "Twinkle" {
 		t.Fatalf("label = %v", got)
 	}
-	waitFor(t, "OnPlay", func() bool { return sr.plays >= 1 })
+	waitFor(t, "OnPlay", func() bool { return atomic.LoadInt32(&sr.plays) >= 1 })
 	if info := sr.sp.Info(context.Background()); !info.SignedIn || !info.Playing || !strings.Contains(info.Track, "Twinkle") {
 		t.Fatalf("info = %+v", info)
 	}
@@ -399,7 +400,7 @@ func TestSpotifyPlaysThePlaylistThatBestMatchesTheWords(t *testing.T) {
 	if res, _ := sr.run(actions.ActorAssistant, "spotify_play_playlist", map[string]any{"name": "heavy metal"}); !strings.Contains(res.Message, "could not find") {
 		t.Fatalf("no match answer = %q", res.Message)
 	}
-	if sr.plays < 1 {
+	if atomic.LoadInt32(&sr.plays) < 1 {
 		t.Fatal("OnPlay not called: local music would keep playing")
 	}
 }

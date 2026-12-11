@@ -499,6 +499,7 @@ func TestSecondPressFinishesTheRecordingAndStillAnswers(t *testing.T) {
 	h.app.Features.SetEnabled(h.ctx, "assistant", true)
 	h.llm.replies = []assistant.Message{say("I heard you!")}
 	h.app.MockAudio.SetUtterance("hello milo")
+	h.app.MockAudio.SilenceAfter = time.Minute // the microphone stays open until the second press, however slow the machine
 	if res, err := h.app.Actions.Execute(h.ctx, device(), "gpt", nil); err != nil || res.Message != "Listening" {
 		t.Fatalf("first press = %+v, %v", res, err)
 	}

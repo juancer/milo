@@ -30,6 +30,9 @@ type Mock struct {
 	pending      int
 	// StreamSpeed makes simulated music play faster than real time (tests).
 	StreamSpeed float64
+	// SilenceAfter is how long a recording with StopOnSilence lasts before the mock "hears the
+	// sentence end"; zero means 200 ms. Tests that must act while the microphone is open raise it.
+	SilenceAfter time.Duration
 }
 
 // NewMock returns a Mock at 70% volume.
@@ -75,6 +78,9 @@ func (m *Mock) Record(ctx context.Context, opts RecordOptions) ([]byte, error) {
 	wait := opts.MaxDuration
 	if opts.StopOnSilence {
 		wait = 200 * time.Millisecond
+		if m.SilenceAfter > 0 {
+			wait = m.SilenceAfter
+		}
 	}
 	select {
 	case <-ctx.Done():

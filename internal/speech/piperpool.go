@@ -136,8 +136,9 @@ func (p *piperProc) speak(ctx context.Context, text string) ([]byte, error) {
 		err  error
 	}
 	ch := make(chan reply, 1)
+	out := p.out // stop() clears p.out while this goroutine may still be reading
 	go func() {
-		s, err := p.out.ReadString('\n')
+		s, err := out.ReadString('\n')
 		ch <- reply{strings.TrimSpace(s), err}
 	}()
 	select {

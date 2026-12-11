@@ -160,8 +160,9 @@ func openTrackCtx(ctx context.Context, path string) (*pcmSource, error) {
 		err error
 	}
 	ch := make(chan result, 1)
+	open := openTrackFunc // read here: the goroutine below may outlive the caller
 	go func() {
-		src, err := openTrackFunc(path)
+		src, err := open(path)
 		ch <- result{src, err}
 	}()
 	select {
