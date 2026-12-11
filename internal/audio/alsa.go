@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"math"
+	"os"
 	"os/exec"
 	"regexp"
 	"sort"
@@ -416,17 +417,50 @@ func (a *ALSA) Status(ctx context.Context) Status {
 	}
 	cctx, cancel := context.WithTimeout(ctx, 2*time.Second)
 	defer cancel()
-	out, err := exec.CommandContext(cctx, "aplay", "-l").Output()
+	list := exec.CommandContext(cctx, "aplay", "-l")
+	list.Env = append(os.Environ(), "LC_ALL=C") // the parsing below expects untranslated output
+	out, err := list.Output()
+	card, missing := missingCard(a.cfg.PlaybackDevice, string(out))
 	switch {
 	case err != nil:
 		st.Detail = "cannot list sound cards"
 	case !strings.Contains(string(out), "card"):
 		st.Detail = "no sound card detected"
-	case !strings.Contains(string(out), strings.TrimPrefix(a.cfg.PlaybackDevice, "plughw:")) &&
-		strings.Contains(a.cfg.PlaybackDevice, "wm8960"):
+	case missing && card == DefaultALSAConfig.MixerCard:
 		st.Detail = "WM8960 card not found; check the device tree overlay (docs/hardware.md)"
+	case missing:
+		st.Detail = fmt.Sprintf("sound card %q not found; choose the microphone and speaker in the System page of the panel", card)
 	default:
 		st.Available = true
 	}
 	return st
+}
+
+// missingCard reports the sound card named by an hw:/plughw: device when the
+// "aplay -l" listing does not contain it. Other devices (default, pulse...) are not cards.
+func missingCard(device, aplayList string) (card string, missing bool) {
+	kind, spec, ok := strings.Cut(device, ":")
+	if !ok || (kind != "hw" && kind != "plughw") {
+		return "", false
+	}
+	fields := strings.Split(spec, ",")
+	card = fields[0]
+	for _, f := range fields {
+		if name, ok := strings.CutPrefix(f, "CARD="); ok {
+			card = name
+			break
+		}
+	}
+	for _, line := range strings.Split(aplayList, "\n") {
+		rest, ok := strings.CutPrefix(line, "card ")
+		if !ok {
+			continue
+		}
+		number, rest, _ := strings.Cut(rest, ": ")
+		id, _, _ := strings.Cut(rest, " ")
+		if card == number || card == id {
+			return "", false
+		}
+	}
+	return card, true
 }

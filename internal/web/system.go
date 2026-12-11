@@ -5,6 +5,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/juancer/milo/internal/app"
 	"github.com/juancer/milo/internal/audio"
 	"github.com/juancer/milo/internal/telegram"
 )
@@ -23,6 +24,7 @@ type systemDTO struct {
 	AnnounceSender bool     `json:"announce_sender"`
 	LongPressMS    int      `json:"long_press_ms"`
 	DoublePressMS  int      `json:"double_press_ms"`
+	ButtonsEnabled *bool    `json:"buttons_enabled"` // nil on PUT: keep the current value
 	Audio          audioDTO `json:"audio"`
 }
 
@@ -36,6 +38,7 @@ type audioDTO struct {
 func (s *server) getSystem(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	name, _ := s.app.Store.DeviceName(ctx)
+	buttonsOn := s.app.Setting(ctx, app.SettingButtonsEnabled, "1") != "0"
 	writeJSON(w, http.StatusOK, systemDTO{
 		DeviceName:     name,
 		Timezone:       s.app.Schedules.Location(ctx).String(),
@@ -43,6 +46,7 @@ func (s *server) getSystem(w http.ResponseWriter, r *http.Request) {
 		AnnounceSender: s.app.Setting(ctx, telegram.SettingAnnounceName, "0") == "1",
 		LongPressMS:    s.app.IntSetting(ctx, "buttons.long_press_ms", 800),
 		DoublePressMS:  s.app.IntSetting(ctx, "buttons.double_press_ms", 350),
+		ButtonsEnabled: &buttonsOn,
 		Audio: audioDTO{
 			CaptureDevice:  s.app.Setting(ctx, "audio.capture_device", audio.DefaultALSAConfig.CaptureDevice),
 			PlaybackDevice: s.app.Setting(ctx, "audio.playback_device", audio.DefaultALSAConfig.PlaybackDevice),
@@ -81,6 +85,13 @@ func (s *server) putSystem(w http.ResponseWriter, r *http.Request) {
 		set(telegram.SettingAnnounceName, map[bool]string{true: "1", false: "0"}[d.AnnounceSender])
 		set("buttons.long_press_ms", strconv.Itoa(d.LongPressMS))
 		set("buttons.double_press_ms", strconv.Itoa(d.DoublePressMS))
+		if d.ButtonsEnabled != nil {
+			wasOn := s.app.Setting(ctx, app.SettingButtonsEnabled, "1") != "0"
+			set(app.SettingButtonsEnabled, map[bool]string{true: "1", false: "0"}[*d.ButtonsEnabled])
+			if wasOn != *d.ButtonsEnabled {
+				s.audit(r, "settings.buttons", "", map[string]string{"enabled": strconv.FormatBool(*d.ButtonsEnabled)})
+			}
+		}
 		set("audio.capture_device", cfg.CaptureDevice)
 		set("audio.playback_device", cfg.PlaybackDevice)
 		set("audio.mixer_card", cfg.MixerCard)

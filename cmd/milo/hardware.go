@@ -87,6 +87,9 @@ func testButtons(ctx context.Context, cfg system.Config) error {
 	}
 	defer done()
 	if a.Buttons == nil {
+		if a.Setting(ctx, app.SettingButtonsEnabled, "1") == "0" {
+			return fmt.Errorf("the physical buttons are turned off in the settings (System page of the admin panel)")
+		}
 		return fmt.Errorf("GPIO unavailable: %v", a.HardwareErrors)
 	}
 	// Replace the dispatcher's effect: print instead of executing.

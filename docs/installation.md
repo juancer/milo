@@ -40,9 +40,11 @@ Logs: `journalctl -u milo -f` (the admin **System** tile shows the latest lines 
 
 On an x86_64 Linux mini-PC with systemd, build `make build-amd64` (or download `milo-linux-amd64` from the
 latest release) and install it the same way (`sudo ./milo-linux-amd64 install`). A mini-PC has no GPIO,
-so the physical buttons are unavailable; voice, the admin panel and Telegram still work. Choose the
-microphone and speaker in the panel; `arecord -l` and `aplay -l` list the devices. Automatic updates
-(below) pick `milo-linux-amd64` on their own.
+so in the panel's **System** page turn **Physical buttons** off and restart Milo; until you do, Milo tries
+to open the GPIO chip and reports the buttons as a hardware problem. Voice, the admin panel and Telegram
+work as usual. On the same page choose the microphone and speaker (the defaults are for the Raspberry Pi
+WM8960 HAT, so on a mini-PC the sound shows as unavailable until you do); `arecord -l` and `aplay -l`
+list the devices. Automatic updates (below) pick `milo-linux-amd64` on their own.
 
 ## Automatic updates
 
