@@ -12,6 +12,7 @@ export PATH
 case "$(uname -m)" in
   aarch64) BIN=milo-linux-arm64 ;;
   armv7l|armv6l) BIN=milo-linux-armv7 ;;
+  x86_64) BIN=milo-linux-amd64 ;;
   *) echo "unsupported architecture $(uname -m)" >&2; exit 1 ;;
 esac
 

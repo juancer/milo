@@ -36,9 +36,17 @@ Wi-Fi is managed in the admin UI ([wifi.md](wifi.md)); it needs NetworkManager. 
 
 Logs: `journalctl -u milo -f` (the admin **System** tile shows the latest lines too). Service control: `milo start|stop|restart|status`.
 
+## Mini-PC (x86_64)
+
+On an x86_64 Linux mini-PC with systemd, build `make build-amd64` (or download `milo-linux-amd64` from the
+latest release) and install it the same way (`sudo ./milo-linux-amd64 install`). A mini-PC has no GPIO,
+so the physical buttons are unavailable; voice, the admin panel and Telegram still work. Choose the
+microphone and speaker in the panel; `arecord -l` and `aplay -l` list the devices. Automatic updates
+(below) pick `milo-linux-amd64` on their own.
+
 ## Automatic updates
 
-Every push to `main` runs `.github/workflows/release.yml`, which tests, builds `arm64` and `armv7`
+Every push to `main` runs `.github/workflows/release.yml`, which tests, builds `arm64`, `armv7` and `amd64`
 binaries and republishes the rolling `latest` release. Devices pull it; nothing connects to them.
 On 32-bit Raspberry Pi OS the binary is `milo-linux-armv7` (`make build-armv7`).
 

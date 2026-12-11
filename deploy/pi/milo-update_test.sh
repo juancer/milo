@@ -40,13 +40,14 @@ echo "$3"
 STUB
 cat > "$W/bin/uname" <<'STUB'
 #!/bin/sh
-echo aarch64
+echo "${FAKE_ARCH-aarch64}"
 STUB
 chmod 755 "$W/bin/curl" "$W/bin/python3" "$W/bin/uname"
 
 run() {
+  : "${FAKE_BIN:=milo-linux-arm64}"
   PATH="$W/bin:$PATH" MILO_UPDATE_PATH="$W/bin:/usr/bin:/bin" MILO_UPDATE_ENV="$W/update.env" \
-    MILO_UPDATE_STATE_DIR="$1" FAKE_COMMIT="$2" FAKE_LOG="$LOG" FAKE_BIN=milo-linux-arm64 \
+    MILO_UPDATE_STATE_DIR="$1" FAKE_COMMIT="$2" FAKE_LOG="$LOG" FAKE_BIN="$FAKE_BIN" FAKE_ARCH="${FAKE_ARCH-aarch64}" \
     sh "$HERE/milo-update.sh" 2>&1
 }
 
@@ -78,5 +79,23 @@ mkdir "$W/elsewhere"
 ln -s "$W/elsewhere" "$W/state-parent/linked"
 if run "$W/state-parent/linked" c3 > "$W/out4"; then fail "a symlinked state directory was accepted"; else ok "symlinked state directory refused"; fi
 [ ! -s "$LOG" ] && [ -z "$(ls "$W/elsewhere")" ] && ok "nothing installed or written through the link" || fail "work done through the link"
+
+# 5. Each supported architecture downloads exactly its own binary; anything else is refused before any
+# download or install.
+for pair in x86_64:milo-linux-amd64 armv7l:milo-linux-armv7 armv6l:milo-linux-armv7; do
+  arch=${pair%%:*}; bin=${pair#*:}
+  : > "$LOG"
+  if FAKE_ARCH=$arch FAKE_BIN=$bin run "$W/state-parent/arch-$arch" "c-$arch" > "$W/out5"; then
+    [ "$(cat "$LOG")" = "install" ] && ok "$arch installs $bin" || fail "$arch: install calls: $(cat "$LOG")"
+  else
+    cat "$W/out5"; fail "$arch run failed"
+  fi
+done
+for arch in i686 x86_64v3 riscv64 ""; do
+  : > "$LOG"
+  if FAKE_ARCH=$arch run "$W/state-parent/arch-bad" cbad > "$W/out6"; then fail "architecture '$arch' was accepted"; else
+    grep -q "unsupported architecture" "$W/out6" && [ ! -s "$LOG" ] && [ ! -e "$W/state-parent/arch-bad" ] && ok "architecture '$arch' refused" || fail "architecture '$arch' not refused cleanly: $(cat "$W/out6")"
+  fi
+done
 
 [ "$FAILED" = 0 ] && echo "all milo-update tests passed" || { echo "milo-update tests FAILED" >&2; exit 1; }

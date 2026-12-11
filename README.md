@@ -70,6 +70,14 @@ You build on a computer with **Docker**, then copy one file to the Pi. The Pi ne
 are also attached to the [latest release](https://github.com/juancer/milo/releases/tag/latest).
 Details: [installation](docs/installation.md).
 
+### Mini-PC (x86_64)
+
+Milo also runs on an x86_64 Linux mini-PC with systemd. Use `make build-amd64` (or download
+`milo-linux-amd64` from the latest release) and install it as above. There is no GPIO, so the
+physical buttons are unavailable; the voice assistant, the admin panel and Telegram work as usual.
+Pick the USB or built-in microphone and speaker in the panel; `arecord -l` and `aplay -l` list the
+devices.
+
 ## First things to try
 
 - Press the talk button (or say "Hey Milo") and ask "¿qué hora es?" or "what is 6 times 7".
