@@ -50,7 +50,7 @@ Every push to `main` runs `.github/workflows/release.yml`, which tests, builds `
 binaries and republishes the rolling `latest` release. Devices pull it; nothing connects to them.
 On 32-bit Raspberry Pi OS the binary is `milo-linux-armv7` (`make build-armv7`).
 
-On the Pi (as root), once:
+On the device (as root), once:
 
 ```sh
 install -m 755 deploy/pi/milo-update.sh /usr/local/sbin/milo-update
