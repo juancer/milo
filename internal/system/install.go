@@ -38,8 +38,8 @@ func Install(ctx context.Context, out io.Writer) error {
 	if os.Geteuid() != 0 {
 		return errors.New("install must run as root (try: sudo milo install)")
 	}
-	if runtime.GOARCH != "arm64" {
-		fmt.Fprintf(out, "warning: this binary is %s; the primary target is linux/arm64 (Raspberry Pi OS 64-bit)\n", runtime.GOARCH)
+	if runtime.GOARCH != "arm64" && runtime.GOARCH != "amd64" {
+		fmt.Fprintf(out, "warning: this binary is %s; the supported targets are linux/arm64 (Raspberry Pi OS 64-bit) and linux/amd64\n", runtime.GOARCH)
 	}
 	if _, err := exec.LookPath("systemctl"); err != nil {
 		return errors.New("systemd (systemctl) not found")

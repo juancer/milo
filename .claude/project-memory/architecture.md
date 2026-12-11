@@ -7,12 +7,12 @@ STACK DEVIATION: backend is Go (not FastAPI), database is SQLite via modernc.org
 - Go 1.27 (`go.mod`), pure Go, no CGO. Deps: modernc.org/sqlite, go-gpiocdev, golang.org/x/crypto, go-mp3, golang-ical, rrule-go.
 - Admin UI: `web/admin`, Astro ^7 + TypeScript ^7, built to static files and embedded with `go:embed` into the binary. pnpm 12.x (`packageManager` field).
 - Audio via `arecord`/`aplay`/opus tools with fixed arguments; Wi-Fi via `nmcli`; Spotify Connect via supervised external receiver.
-- Targets: linux/arm64 and linux/armv7 (`dist/milo-linux-*`), systemd unit in `systemd/milo.service`.
+- Targets: linux/arm64, linux/armv7 and linux/amd64 (x86_64 mini-PC, no GPIO buttons) (`dist/milo-linux-*`), systemd unit in `systemd/milo.service`.
 
 ## Commands (everything runs in Docker; host needs only Docker + Compose)
 - `make test`: go vet + go test (`./cmd/... ./internal/... ./web/... ./systemd/...`) in the Go container.
 - `make web-deps` (`pnpm install --frozen-lockfile`), `make web-build` (`pnpm run build`).
-- `make build-arm64` / `make build-armv7`: UI build then cross-compile, `-trimpath`, version via ldflags.
+- `make build-arm64` / `make build-armv7` / `make build-amd64`: UI build then cross-compile, `-trimpath`, version via ldflags.
 - `make dev` (Milo on :8080 with mock hardware + simulator :8090), `make dev-fresh` (wipes dev data, first-run onboarding), `make web-dev` (Astro :4321), `make shell`, `make clean`.
 - UI checks (in the node container): `pnpm run check` (tsc), `pnpm run check:i18n` (catalog consistency).
 - `web/admin/dist` needs only `.gitkeep` for Go to compile, so Go tests do not need Node.
@@ -37,7 +37,7 @@ STACK DEVIATION: backend is Go (not FastAPI), database is SQLite via modernc.org
 - Recent history shows flaky-test fixes (clock-dependent time test, receiver restart race): avoid wall-clock and timing dependence in tests.
 
 ## CI / release / deploy
-- `.github/workflows/ci.yml`: on PR to main, `make web-build test build-arm64 build-armv7`.
+- `.github/workflows/ci.yml`: on PR to main, `make web-build test build-arm64 build-armv7 build-amd64`.
 - `.github/workflows/release.yml`: on push to main, same build, then republishes rolling prerelease `latest` with binaries, SHA256SUMS and commit.txt.
 - Devices poll that release (`deploy/pi/milo-update.sh` + timer); nothing connects to devices. Not one of the owner's autodeploy servers.
 - Remote: github.com/juancer/milo (personal, not Aily-Labs): `learnings.md` may be committed. Not a team repo: main + short-lived branches/PRs (history shows PR-per-change).
