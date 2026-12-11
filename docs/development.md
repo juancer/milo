@@ -7,7 +7,7 @@ There is no buildx or ARM emulation requirement: the Go binary is cross-compiled
 | Command | What it does |
 |---|---|
 | `make test` | `go vet` + `go test` in the `go` service |
-| `make build-arm64` | Astro build (pnpm, via corepack) in a Node container, then the ARM64 binary in `dist/` |
+| `make build-arm64` | Astro build (pnpm) in a Node container, then the ARM64 binary in `dist/` |
 | `make dev` | Builds the UI and runs Milo (`:8080`) with mocked hardware, plus the simulator (`:8090`) |
 | `make web-dev` | Astro dev server (`:4321`) proxying `/api` to the `dev` service; its proxy rewrites the request `Origin` so the server's CSRF check accepts it |
 | `make shell` | Bash in the Go container |
@@ -33,8 +33,8 @@ Everything runs in Docker (`make web-deps`, `make web-build`, `make web-dev`); t
 no Node. Extra checks, also in Docker:
 
 ```sh
-docker compose -f deploy/docker-compose.yml run --rm node corepack pnpm run check        # tsc
-docker compose -f deploy/docker-compose.yml run --rm node corepack pnpm run check:i18n   # catalogs
+docker compose -f deploy/docker-compose.yml run --rm node pnpm run check        # tsc
+docker compose -f deploy/docker-compose.yml run --rm node pnpm run check:i18n   # catalogs
 ```
 
 ```
