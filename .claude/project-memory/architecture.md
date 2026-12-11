@@ -37,7 +37,7 @@ STACK DEVIATION: backend is Go (not FastAPI), database is SQLite via modernc.org
 - Recent history shows flaky-test fixes (clock-dependent time test, receiver restart race): avoid wall-clock and timing dependence in tests.
 
 ## CI / release / deploy
-- `.github/workflows/ci.yml`: on PR to main, `make web-build test build-arm64 build-armv7 build-amd64`.
+- `.github/workflows/ci.yml`: on PR to main, `make web-build test test-race build-arm64 build-armv7 build-amd64`. `test-race` runs `go test -race` with CGO enabled (adds ~3 min); the telegram test helper `eventually` waits up to 15s for slow race runs.
 - `.github/workflows/release.yml`: on push to main, same build, then republishes rolling prerelease `latest` with binaries, SHA256SUMS and commit.txt.
 - Devices poll that release (`deploy/pi/milo-update.sh` + timer); nothing connects to devices. Not one of the owner's autodeploy servers.
 - Remote: github.com/juancer/milo (personal, not Aily-Labs): `learnings.md` may be committed. Not a team repo: main + short-lived branches/PRs (history shows PR-per-change).
