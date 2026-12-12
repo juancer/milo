@@ -1,21 +1,27 @@
 # Every push to main builds Milo for the Pi and the x86_64 mini-PC and republishes the rolling "latest" release.
 # Devices poll that release (deploy/pi/milo-update.sh); nothing connects to them.
+#
+# The assets are uploaded to a draft first (build job, cancelled by a newer push). Only the publish job swaps
+# the draft in for the old release, and it is never cancelled midway: a push that arrives during the swap
+# waits its turn instead of leaving devices without a release for a whole build.
 name: release
 
 on:
   push:
     branches: [main]
 
-concurrency:
-  group: release
-  cancel-in-progress: true
-
 permissions:
   contents: write
+
+env:
+  DRAFT_TAG: latest-draft-${{ github.run_id }}
 
 jobs:
   build:
     runs-on: ubuntu-24.04
+    concurrency:
+      group: release
+      cancel-in-progress: true
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -27,12 +33,96 @@ jobs:
           cd dist
           echo "$GITHUB_SHA" > commit.txt
           sha256sum milo-linux-arm64 milo-linux-armv7 milo-linux-amd64 > SHA256SUMS
-      - name: Publish rolling release
+      - name: Upload to a draft release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release delete latest --cleanup-tag --yes || true
-          gh release create latest --prerelease --target "$GITHUB_SHA" \
+          set -euo pipefail
+          # A re-run of this run id may have left its own draft behind.
+          for id in $(gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" \
+            --jq ".[] | select(.draft and .tag_name == \"$DRAFT_TAG\") | .id"); do
+            gh api -X DELETE "repos/$GITHUB_REPOSITORY/releases/$id"
+          done
+          gh release create "$DRAFT_TAG" --draft --prerelease --target "$GITHUB_SHA" \
             --title "Latest main ($(git rev-parse --short HEAD))" \
             --notes "Rolling build of main, used by device auto-update." \
             dist/milo-linux-arm64 dist/milo-linux-armv7 dist/milo-linux-amd64 dist/SHA256SUMS dist/commit.txt
+
+  publish:
+    needs: build
+    runs-on: ubuntu-24.04
+    concurrency:
+      group: release-publish
+      cancel-in-progress: false
+    steps:
+      - name: Swap the draft in as "latest"
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          API="repos/$GITHUB_REPOSITORY"
+          ERR=$(mktemp)
+          retry() { local i; for i in 1 2 3 4 5; do "$@" && return 0; [ "$i" = 5 ] || sleep $((i * 2)); done; return 1; }
+          # Prints the value of a GET. Returns 2 for a 404 ("absent") and 1 for any other error, which is
+          # transient and must never be read as "absent". The body of a failed call is never used.
+          lookup() {
+            local out
+            if out=$(gh api "$1" --jq "$2" 2> "$ERR"); then printf '%s' "$out"; return 0; fi
+            grep -q 'HTTP 404' "$ERR" && return 2
+            cat "$ERR" >&2
+            return 1
+          }
+          drafts() { gh api --paginate "$API/releases?per_page=100" --jq ".[] | select(.draft and (.tag_name | startswith(\"latest-draft-\"))) | \"\(.id) \(.tag_name)\""; }
+
+          # No draft means an earlier attempt of this run already published it; only the checks below run.
+          DRAFT=$(drafts | awk -v t="$DRAFT_TAG" '$2 == t { print $1 }')
+          if [ -n "$DRAFT" ]; then
+            [ "$(echo "$DRAFT" | wc -l)" = 1 ] || { echo "several drafts named $DRAFT_TAG: $DRAFT" >&2; exit 1; }
+            HAVE=$(gh api "$API/releases/$DRAFT" --jq '[.assets[] | select(.state == "uploaded") | .name] | sort | join(" ")')
+            WANT=$(printf '%s\n' milo-linux-arm64 milo-linux-armv7 milo-linux-amd64 SHA256SUMS commit.txt | LC_ALL=C sort | tr '\n' ' ')
+            [ "$HAVE" = "${WANT% }" ] || { echo "draft assets are '$HAVE', want '${WANT% }'" >&2; exit 1; }
+          fi
+
+          # GITHUB_TOKEN gets a 403 when tagging a commit whose workflow files differ from main, so a
+          # superseded run might not be able to publish. This is the last step before
+          # anything is changed, and a failed lookup fails the job here. A newer run may already have
+          # deleted this run's draft, which is why this check also covers the no-draft case.
+          head_sha() { MAIN=$(lookup "$API/commits/main" .sha); }
+          retry head_sha || { echo "cannot read the head of main; nothing was changed" >&2; exit 1; }
+          if [ "$MAIN" != "$GITHUB_SHA" ]; then
+            echo "$GITHUB_SHA was superseded by $MAIN; leaving the release to that run"
+            exit 0
+          fi
+
+          if [ -n "$DRAFT" ]; then
+            # Every step reads the current state first, so the whole swap can be repeated after any failure,
+            # including a DELETE or PATCH that was applied but whose response was lost. The tag moves first:
+            # GitHub may refuse that (see above), and then the old release is still there. Only after it
+            # points at $GITHUB_SHA is the old release deleted and the draft published on that tag.
+            # set -e is off inside swap (it runs under retry): every new command needs "|| return 1".
+            swap() {
+              local rc=0 old tag
+              old=$(lookup "$API/releases/tags/latest" .id) || rc=$?
+              case $rc in 0) ;; 2) old= ;; *) return 1 ;; esac
+              [ "$old" = "$DRAFT" ] && return 0
+              rc=0
+              tag=$(lookup "$API/git/ref/tags/latest" .object.sha) || rc=$?
+              case $rc in
+                0) [ "$tag" = "$GITHUB_SHA" ] || gh api -X PATCH "$API/git/refs/tags/latest" -f sha="$GITHUB_SHA" -F force=true > /dev/null || return 1 ;;
+                2) gh api -X POST "$API/git/refs" -f ref=refs/tags/latest -f sha="$GITHUB_SHA" > /dev/null || return 1 ;;
+                *) return 1 ;;
+              esac
+              if [ -n "$old" ]; then gh api -X DELETE "$API/releases/$old" > /dev/null || return 1; fi
+              gh api -X PATCH "$API/releases/$DRAFT" -F draft=false -F prerelease=true \
+                -f tag_name=latest -f target_commitish="$GITHUB_SHA" > /dev/null
+            }
+            retry swap || { echo "the swap kept failing; the draft is kept as $DRAFT_TAG, re-run the publish job" >&2; exit 1; }
+          fi
+
+          [ "$(lookup "$API/git/ref/tags/latest" .object.sha)" = "$GITHUB_SHA" ] || { echo "tag latest does not point at $GITHUB_SHA" >&2; exit 1; }
+          [ "$(lookup "$API/releases/tags/latest" '.assets | length')" = 5 ] || { echo "published release lacks assets" >&2; exit 1; }
+
+          # Drafts of older, cancelled or superseded runs; a newer run's draft has a higher run id and is left alone.
+          drafts | while read -r id tag; do
+            if [ "${tag#latest-draft-}" -lt "$GITHUB_RUN_ID" ]; then gh api -X DELETE "$API/releases/$id"; fi
+          done

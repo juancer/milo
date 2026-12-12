@@ -10,7 +10,7 @@ STACK DEVIATION: backend is Go (not FastAPI), database is SQLite via modernc.org
 - Targets: linux/arm64, linux/armv7 and linux/amd64 (x86_64 mini-PC, no GPIO buttons) (`dist/milo-linux-*`), systemd unit in `systemd/milo.service`.
 
 ## Commands (everything runs in Docker; host needs only Docker + Compose)
-- `make test`: go vet + go test (`./cmd/... ./internal/... ./web/... ./systemd/...`) in the Go container.
+- `make test-update`: updater shell test. `make test`: go vet + go test (`./cmd/... ./internal/... ./web/... ./systemd/...`) in the Go container.
 - `make web-deps` (`pnpm install --frozen-lockfile`), `make web-build` (`pnpm run build`).
 - `make build-arm64` / `make build-armv7` / `make build-amd64`: UI build then cross-compile, `-trimpath`, version via ldflags.
 - `make dev` (Milo on :8080 with mock hardware + simulator :8090), `make dev-fresh` (wipes dev data, first-run onboarding), `make web-dev` (Astro :4321), `make shell`, `make clean`.
@@ -37,8 +37,8 @@ STACK DEVIATION: backend is Go (not FastAPI), database is SQLite via modernc.org
 - Recent history shows flaky-test fixes (clock-dependent time test, receiver restart race): avoid wall-clock and timing dependence in tests.
 
 ## CI / release / deploy
-- `.github/workflows/ci.yml`: on PR to main, `make web-build test test-race build-arm64 build-armv7 build-amd64`. `test-race` runs `go test -race` with CGO enabled (adds ~3 min); the telegram test helper `eventually` waits up to 15s for slow race runs.
-- `.github/workflows/release.yml`: on push to main, same build, then republishes rolling prerelease `latest` with binaries, SHA256SUMS and commit.txt.
+- `.github/workflows/ci.yml`: on PR to main, `make web-build test test-race test-update build-arm64 build-armv7 build-amd64`. `test-race` runs `go test -race` with CGO enabled (adds ~3 min); the telegram test helper `eventually` waits up to 15s for slow race runs. `test-update` runs `deploy/pi/milo-update_test.sh` in the go container.
+- `.github/workflows/release.yml`: on push to main, two jobs. `build` (job-level concurrency `release`, cancel-in-progress) runs the same make targets as CI except `test-race`, then uploads binaries, SHA256SUMS and commit.txt to a draft `latest-draft-<run id>`. `publish` (group `release-publish`, never cancelled) exits 0 if GITHUB_SHA is no longer the head of main (GITHUB_TOKEN gets a 403 tagging a commit whose workflow files differ from main), then swaps: move the `latest` tag to GITHUB_SHA (a refusal here leaves the old release up), delete the old release, PATCH the draft to tag `latest` (prerelease). The swap re-reads state on each of up to 5 attempts, so it is idempotent after a lost response. Drafts of older runs are deleted after a successful publish. Remaining window with no `latest`: two API calls (under 2 s in a rehearsal on real GitHub); GitHub has no atomic swap. Never re-run a release run from before this workflow (8a5e7a5 or older): it deletes `latest` and gets a 403. To recover, fully re-run the newest release run.
 - Devices poll that release (`deploy/pi/milo-update.sh` + timer); nothing connects to devices. Not one of the owner's autodeploy servers.
 - Remote: github.com/juancer/milo (personal, not Aily-Labs): `learnings.md` may be committed. Not a team repo: main + short-lived branches/PRs (history shows PR-per-change).
 
