@@ -17,6 +17,9 @@ func init() { piperTimeout = 700 * time.Millisecond } // a fake that never answe
 // many phrases it was asked for, and answers each with the path of a WAV it writes.
 func fakeJSONPiper(t *testing.T) (bin, starts, phrases string) {
 	t.Helper()
+	old := piperTimeout
+	piperTimeout = 30 * time.Second // this fake always answers; a busy machine must not look like a silent Piper
+	t.Cleanup(func() { piperTimeout = old })
 	dir := t.TempDir()
 	wav := filepath.Join(dir, "template.wav")
 	if err := os.WriteFile(wav, audio.EncodeWAV(audio.Silence(300*time.Millisecond), audio.SampleRate), 0o644); err != nil {
