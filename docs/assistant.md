@@ -86,6 +86,14 @@ to that voice. Nothing is bundled in Milo's binary: Piper and the voices have th
 On a Raspberry Pi 3B only the *x_low* and *low* qualities speak in about real time; a *medium* voice
 took 11 s to say a 3 s phrase, so slower voices are hidden from the picker.
 
+The catalog is pinned to one `rhasspy/piper-voices` commit (2025-10-31), the same way Piper itself is
+pinned. Newer commits have voices whose configs make the pinned Piper abort ("Phonemes must be one
+codepoint"), so they need a newer Piper. A voice installed earlier that is no longer in the pinned
+catalog keeps speaking, but the picker does not list it. A voice in use cannot be removed until
+another one is chosen; after that, remove it with `DELETE /api/voices/{key}` or by deleting its two
+files under `/var/lib/milo/voices`. A voice that was downloaded from the newer catalog and fails must
+be removed (after choosing another) and downloaded again from the pinned one.
+
 #### One voice per language
 
 A Piper voice speaks one language: a Spanish voice reading English sounds wrong. So you choose **one
