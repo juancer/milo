@@ -11,11 +11,12 @@ PKGS    := ./cmd/... ./internal/... ./web/... ./systemd/...
 VERSION ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo dev)
 LDFLAGS := -s -w -X main.version=$(VERSION)
 
-.PHONY: help test test-race vet web-deps web-build build-arm64 build-armv7 build-amd64 dev dev-fresh web-dev shell clean
+.PHONY: help test test-race test-update vet web-deps web-build build-arm64 build-armv7 build-amd64 dev dev-fresh web-dev shell clean
 
 help:
 	@echo "make test         run go vet + go test in Docker"
 	@echo "make test-race    run go test -race in Docker (CGO on, needs gcc from the golang image)"
+	@echo "make test-update  run the device updater shell test (deploy/pi/milo-update_test.sh) in Docker"
 	@echo "make build-arm64  build the Astro UI, then dist/milo-linux-arm64 (CGO off)"
 	@echo "make build-armv7 same, for 32-bit Raspberry Pi OS (dist/milo-linux-armv7)"
 	@echo "make build-amd64  same, for an x86_64 mini-PC (dist/milo-linux-amd64)"
@@ -33,6 +34,10 @@ test: vet
 # The race detector needs CGO, which the dev image turns off by default.
 test-race:
 	$(GO) env CGO_ENABLED=1 go test -race -count=1 $(PKGS)
+
+# The updater runs as root on devices; its test stubs curl and needs no network or root.
+test-update:
+	$(GO) sh deploy/pi/milo-update_test.sh
 
 web-deps:
 	$(NODE) pnpm install --frozen-lockfile
