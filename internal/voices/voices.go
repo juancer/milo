@@ -35,9 +35,17 @@ import (
 )
 
 const (
-	catalogBase  = "https://huggingface.co/rhasspy/piper-voices/resolve/main/"
-	piperVersion = "2023.11.14-2"
-	piperBase    = "https://github.com/rhasspy/piper/releases/download/" + piperVersion + "/"
+	// catalogRevision is the piper-voices commit the catalog and the voice files come from, pinned
+	// like the Piper release below: the moving `main` has configs with multi-character phonemes
+	// ("aɪ") that make this Piper abort ("Phonemes must be one codepoint"). At this commit
+	// (2025-10-31) every config loads in it and matches its md5, except he_IL-motek-medium (404); later ones
+	// have a voices.json that is stale for es_MX-ald-medium or add voices this Piper cannot load.
+	// A commit, not a tag, because a tag can move. Before moving it, check every config of the new
+	// commit against the pinned Piper and every md5 against voices.json.
+	catalogRevision = "6249c8a9178e606f0de19227d5426e5dfaf9fc9e"
+	catalogBase     = "https://huggingface.co/rhasspy/piper-voices/resolve/" + catalogRevision + "/"
+	piperVersion    = "2023.11.14-2"
+	piperBase       = "https://github.com/rhasspy/piper/releases/download/" + piperVersion + "/"
 
 	catalogTTL     = 24 * time.Hour
 	maxCatalog     = 8 << 20   // bytes of voices.json
